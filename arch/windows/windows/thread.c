@@ -36,7 +36,7 @@ struct a_thread {
 
 DEFINE_HASHTABLE(winthread_to_task_struct, 11);
 
-struct thread_info *find_current_thread_info(struct _KTHREAD *windows_thread)
+struct thread_info *find_current_thread_info(struct _KTHREAD *windows_thread, struct thread_info *not_found)
 {
 	struct a_thread *a_thread;
 
@@ -54,12 +54,17 @@ struct thread_info *find_current_thread_info(struct _KTHREAD *windows_thread)
 	/* Or also: init_task is not hashed (only threads created via
 	 * win_thread_setup().
 	 */
-	return &init_task.thread_info;
+	return not_found;
 }
 
 struct thread_info *win_find_current_thread_info(void)
 {
-	return find_current_thread_info(KeGetCurrentThread());
+	return find_current_thread_info(KeGetCurrentThread(), &init_task.thread_info);
+}
+
+struct thread_info *win_find_current_thread_info_or_null(void)
+{
+	return find_current_thread_info(KeGetCurrentThread(), NULL);
 }
 
 static void add_thread(struct a_thread *t)

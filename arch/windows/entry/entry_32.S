@@ -257,12 +257,14 @@
 	pushl	%edx
 	pushl	%ecx
 	pushl	%ebx
+/* Hmm..I feel that we should not touch the segment registers here ... */
 	movl	$(__USER_DS), %edx
 	movl	%edx, %ds
 	movl	%edx, %es
 	/* Switch to kernel stack if necessary */
 .if \switch_stacks > 0
-	SWITCH_TO_KERNEL_STACK
+/* No for now. Is this needed? */
+/*	SWITCH_TO_KERNEL_STACK */
 .endif
 .endm
 
@@ -398,9 +400,9 @@
 //!
 .macro SWITCH_TO_KERNEL_STACK
 
-	BUG_IF_WRONG_CR3
+//	BUG_IF_WRONG_CR3
 
-	SWITCH_TO_KERNEL_CR3 scratch_reg=%eax
+//	SWITCH_TO_KERNEL_CR3 scratch_reg=%eax
 
 	/*
 	 * %eax now contains the entry cr3 and we carry it forward in
@@ -1086,7 +1088,14 @@ SYM_CODE_START_LOCAL_NOALIGN(_handle_exception)
 	movl	$-1, PT_ORIG_EAX(%esp)		# no syscall to restart
 
 	movl	%esp, %eax			# pt_regs pointer
+
+/* handler expects arguments on stack, for whatever reason. */
+	pushl	%edx
+	pushl	%eax
+
 	CALL_NOSPEC edi
+
+	addl	%esp, 8
 
 _handle_exception_return:
 #ifdef CONFIG_VM86
